@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/rand"
+	"encoding/base64"
 	"fmt"
 	"io"
 	"mime"
@@ -74,7 +76,15 @@ func (cfg *apiConfig) handlerUploadThumbnail(w http.ResponseWriter, r *http.Requ
 
 	extension := strings.Split(mediaType, "/")[1]
 
-	filePath := fmt.Sprintf("%v.%s", videoID, extension)
+	randm := make([]byte, 32)
+	_, err = rand.Read(randm)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to create thumbnail filename", err)
+		return
+	}
+	name := base64.RawURLEncoding.EncodeToString(randm)
+
+	filePath := fmt.Sprintf("%v.%s", name, extension)
 
 	dataURL := filepath.Join(cfg.assetsRoot, filePath)
 	newFile, err := os.Create(dataURL)
