@@ -76,7 +76,7 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		respondWithError(w, http.StatusInternalServerError, "Unable to create temp file", err)
 		return
 	}
-	defer os.Remove("tubely-upload.mp4")
+	defer os.Remove(temp.Name())
 	defer temp.Close()
 
 	_, err = io.Copy(temp, file)
@@ -97,7 +97,25 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		respondWithError(w, http.StatusInternalServerError, "Unable to create thumbnail filename", err)
 		return
 	}
-	key := hex.EncodeToString(randm) + ".mp4"
+	ratio, err := getVideoAspectRatio(temp.Name())
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to get aspect ratio", err)
+		return
+	}
+
+	prefix := ""
+	switch ratio {
+	case "16:9":
+		prefix = "landscape/"
+	case "9:16":
+		prefix = "portrait/"
+	case "other":
+		prefix = "other/"
+	}
+
+	key := prefix + hex.EncodeToString(randm) + ".mp4"
+
+	fmt.Println(ratio)
 
 	params := s3.PutObjectInput{Bucket: &cfg.s3Bucket, Key: &key, Body: temp, ContentType: &mediaType}
 	_, err = cfg.s3Client.PutObject(r.Context(), &params)
