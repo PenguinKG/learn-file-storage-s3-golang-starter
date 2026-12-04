@@ -49,6 +49,7 @@ func (cfg *apiConfig) handlerUploadThumbnail(w http.ResponseWriter, r *http.Requ
 		respondWithError(w, http.StatusBadRequest, "File size too big", err)
 		return
 	}
+	defer file.Close()
 
 	unparsedMediaType := headers.Header.Get("Content-Type")
 
@@ -99,7 +100,7 @@ func (cfg *apiConfig) handlerUploadThumbnail(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	dataURL = fmt.Sprintf("http://localhost:8091/assets/%s", filePath)
+	dataURL = fmt.Sprintf("http://localhost:%v/assets/%s", cfg.port, filePath)
 	video.ThumbnailURL = &dataURL
 	err = cfg.db.UpdateVideo(video)
 	if err != nil {
