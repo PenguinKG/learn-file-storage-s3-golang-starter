@@ -113,11 +113,23 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		prefix = "other/"
 	}
 
+	tempProcessed, err := processVideoForFastStart(temp.Name())
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to get process video for fast start", err)
+		return
+	}
+
+	processed, err := os.Open(tempProcessed)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to find processed video", err)
+		return
+	}
+	defer os.Remove(tempProcessed)
+	defer processed.Close()
+
 	key := prefix + hex.EncodeToString(randm) + ".mp4"
 
-	fmt.Println(ratio)
-
-	params := s3.PutObjectInput{Bucket: &cfg.s3Bucket, Key: &key, Body: temp, ContentType: &mediaType}
+	params := s3.PutObjectInput{Bucket: &cfg.s3Bucket, Key: &key, Body: processed, ContentType: &mediaType}
 	_, err = cfg.s3Client.PutObject(r.Context(), &params)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Unable to push file to server", err)
